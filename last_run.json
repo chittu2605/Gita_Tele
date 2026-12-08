@@ -1,5 +1,5 @@
 {
-  "time_utc": "2026-12-08T14:16:38",
-  "ok": false,
-  "detail": "posting error: sendPhoto error 401: {\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}"
+  "time_utc": "2026-12-08T14:32:48",
+  "ok": true,
+  "detail": "posted hindi msg #197 with image images/Quotes/10/3.jpg"
 }
