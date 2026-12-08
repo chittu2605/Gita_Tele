@@ -1,0 +1,5 @@
+{
+  "time_utc": "2026-12-08T14:16:38",
+  "ok": false,
+  "detail": "posting error: sendPhoto error 401: {\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}"
+}
