@@ -6,7 +6,7 @@ import json
 import yaml
 import requests
 from bs4 import BeautifulSoup
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 # load config
 with open("config.yaml", "r", encoding="utf-8") as f:
@@ -127,6 +127,17 @@ def send_message(bot_token, chat_id, text):
         raise Exception(f"sendMessage error {r.status_code}: {r.text}")
     return r.json()
 
+STATUS_FILE = "last_run.json"
+
+def write_status(ok, detail):
+    """Readable run result kept in the repo, so a failure can be seen without opening the Actions log."""
+    with open(STATUS_FILE, "w", encoding="utf-8") as f:
+        json.dump({"time_utc": datetime.utcnow().isoformat(timespec="seconds"), "ok": ok, "detail": str(detail)[:500]},
+                  f, ensure_ascii=False, indent=2)
+
+def today_ist():
+    return (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+
 def choose_language(state):
     h_ratio, e_ratio = RATIO if len(RATIO) >= 2 else (3,1)
     total = h_ratio + e_ratio
@@ -193,10 +204,21 @@ def split_and_send_text(bot_token, chat_id, text, max_len=4000):
 
 def main():
     print("Poster start:", datetime.utcnow().isoformat())
-    hindi_msgs = split_msgs(fetch_doc_text(HINDI_DOC)) if HINDI_DOC else []
-    eng_msgs = split_msgs(fetch_doc_text(EN_DOC)) if EN_DOC else []
-    images = gather_images(IMAGE_ROOT)
     state = load_state()
+    today = today_ist()
+    # one image + one message per day, however many times the workflow is triggered
+    if state.get("last_post_date") == today:
+        print(f"Already posted today ({today}); nothing to do.")
+        write_status(True, f"skipped: already posted on {today}")
+        return
+
+    try:
+        hindi_msgs = split_msgs(fetch_doc_text(HINDI_DOC)) if HINDI_DOC else []
+        eng_msgs = split_msgs(fetch_doc_text(EN_DOC)) if EN_DOC and RATIO[1:2] != [0] else []
+        images = gather_images(IMAGE_ROOT)
+    except Exception as e:
+        write_status(False, f"doc/image load error: {e}")
+        raise SystemExit(1)
 
     for _ in range(POSTS_PER_RUN):
         lang = choose_language(state)
@@ -205,10 +227,12 @@ def main():
 
         if state.get(mi_key, 0) >= len(msgs):
             print(f"No more {lang} messages available.")
+            write_status(False, f"no more {lang} messages ({len(msgs)} in the doc)")
             state["lang_counter"] = state.get("lang_counter", 0) + 1
             save_state(state)
             continue
         if not images:
+            write_status(False, "no images found")
             raise SystemExit("No images found - failing so the run shows red.")
 
         msg = msgs[state[mi_key]]
@@ -224,10 +248,13 @@ def main():
             state[mi_key] = state.get(mi_key, 0) + 1
             state["img_index"] = state.get("img_index", 0) + 1
             state["lang_counter"] = state.get("lang_counter", 0) + 1
+            state["last_post_date"] = today
             save_state(state)
             print(f"Posted {lang} msg #{state[mi_key]-1} with image #{state['img_index']-1}")
+            write_status(True, f"posted {lang} msg #{state[mi_key]-1} with image {img}")
         except Exception as e:
             print("Posting error:", e)
+            write_status(False, f"posting error: {e}")
             raise SystemExit(1)  # make failures visible (red run) instead of silently green
 
 if __name__ == "__main__":

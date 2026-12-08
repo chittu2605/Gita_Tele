@@ -2,8 +2,8 @@ name: Gita Telegram Poster
 
 on:
   schedule:
-    - cron: '0 6 * * *'
-    - cron: '0 10 * * *'
+    - cron: '0 6 * * *'    # 11:30 IST: the daily post
+    - cron: '0 10 * * *'   # 15:30 IST: backup only; poster.py posts at most once a day
   workflow_dispatch:
 
 permissions:
@@ -15,12 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
@@ -37,11 +37,13 @@ jobs:
           python poster.py
 
       - name: Commit state back
+        if: always()
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json || true
+          git add state.json last_run.json || true
           git commit -m "Update state.json" || true
+          git pull --rebase || true
           git push || true
 
       - name: Keep schedule alive (GitHub pauses idle repos after 60 days)

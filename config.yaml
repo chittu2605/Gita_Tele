@@ -1,4 +1,4 @@
-﻿google_doc:
+google_doc:
   hindi_doc_id: "1J3wUivHLY-TccghyfG-EBBR3DbnyGCzs318vrkBFZyI"
   english_doc_id: "1rkkdGUG_GQDNjWF3x0dCrbKb5d2wAbt11GS6r-VVF78"
 
@@ -13,7 +13,7 @@ images:
 posting:
   posts_per_run: 1
   timezone: "Asia/Kolkata"
-  language_ratio: [3,1]
+  language_ratio: [1,0]   # Hindi only for now
 
 state_file: "state.json"
 
