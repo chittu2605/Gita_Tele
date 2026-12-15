@@ -135,8 +135,16 @@ def write_status(ok, detail):
         json.dump({"time_utc": datetime.utcnow().isoformat(timespec="seconds"), "ok": ok, "detail": str(detail)[:500]},
                   f, ensure_ascii=False, indent=2)
 
+POST_FROM_HOUR, POST_TO_HOUR = 19, 21   # IST: post only between 7 PM and 9 PM
+
+def now_ist():
+    return datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
+
 def today_ist():
-    return (datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+    return now_ist().strftime("%Y-%m-%d")
+
+def in_posting_window(t):
+    return POST_FROM_HOUR <= t.hour < POST_TO_HOUR
 
 def choose_language(state):
     h_ratio, e_ratio = RATIO if len(RATIO) >= 2 else (3,1)
@@ -209,7 +217,10 @@ def main():
     # one image + one message per day, however many times the workflow is triggered
     if state.get("last_post_date") == today:
         print(f"Already posted today ({today}); nothing to do.")
-        write_status(True, f"skipped: already posted on {today}")
+        return
+    # GitHub runs its own schedule many hours late, so the clock is checked here, not trusted from cron
+    if not in_posting_window(now_ist()) and os.environ.get("FORCE_POST") != "true":
+        print(f"Outside 7-9 PM IST (now {now_ist():%H:%M}); nothing to do.")
         return
 
     try:

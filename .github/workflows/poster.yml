@@ -2,9 +2,19 @@ name: Gita Telegram Poster
 
 on:
   schedule:
-    - cron: '0 6 * * *'    # 11:30 IST: the daily post
-    - cron: '0 10 * * *'   # 15:30 IST: backup only; poster.py posts at most once a day
+    # Main trigger is the outside 20:30 IST call (workflow_dispatch). GitHub's own schedule runs
+    # many hours late, so this hourly one is only a backup; poster.py posts once a day, 7-9 PM IST.
+    - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Post now, even outside 7-9 PM IST"
+        type: boolean
+        default: false
+
+concurrency:
+  group: gita-poster
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -17,6 +27,7 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v5
         with:
+          ref: main   # latest state.json, even if this run was queued
           fetch-depth: 0
 
       - name: Set up Python
@@ -33,6 +44,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHANNEL_USERNAME: ${{ secrets.CHANNEL_USERNAME }}
+          FORCE_POST: ${{ inputs.force }}
         run: |
           python poster.py
 
