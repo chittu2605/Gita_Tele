@@ -1,5 +1,5 @@
 {
-  "time_utc": "2026-12-24T15:00:40",
-  "ok": false,
-  "detail": "posting error: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
+  "time_utc": "2026-12-25T15:00:40",
+  "ok": true,
+  "detail": "posted hindi msg #213 with image images/Quotes/11/19.jpg"
 }
